@@ -2746,7 +2746,17 @@ if("serviceWorker" in navigator && location.protocol==="https:"){
 }
 
 /* Notifications push (natif, iOS 16.4+ / Android) */
-const VAPID_PUBLIC_KEY="BLnmlUhPdQWGX6YwcGCzncKF2gVyHI30TgF2_iv6sgOCph3wQzm_ZqXvQcb62cZ32Ytm4lYJ6MZQ0lBlowOP4Ro";
+/* Clé publique fournie par le serveur : tant qu'il n'est pas configuré, elle
+   reste nulle et la cloche est masquée. */
+let VAPID_PUBLIC_KEY=null;
+async function chargerPushConfig(){
+  if(capNative()) return;
+  try{
+    const r=await fetch("/api/push-config");
+    VAPID_PUBLIC_KEY=r.ok?(await r.json()).cle:null;
+  }catch(e){ VAPID_PUBLIC_KEY=null; }
+  updateBell();
+}
 function urlBase64ToUint8Array(base64String){
   const padding="=".repeat((4-base64String.length%4)%4);
   const base64=(base64String+padding).replace(/-/g,"+").replace(/_/g,"/");
@@ -2796,8 +2806,9 @@ function updateBell(){
   const bell = document.getElementById("pushBell");
   if(!bell) return;
   /* Ni APNs ni Web Push (Safari iOS hors écran d'accueil, vieux navigateurs) :
-     on masque la cloche plutôt que d'offrir un bouton qui ne peut qu'échouer. */
-  if(!pushSupported()){ bell.style.display="none"; return; }
+     on masque la cloche plutôt que d'offrir un bouton qui ne peut qu'échouer.
+     Masquée aussi dans l'app iOS : l'envoi APNs n'est pas porté sur Cloudflare. */
+  if(capNative() || !webPushSupported() || !VAPID_PUBLIC_KEY){ bell.style.display="none"; return; }
   bell.style.display="";
   bell.classList.toggle("on", localStorage.getItem("octogone_push_enabled")==="1");
 }
@@ -2890,8 +2901,10 @@ async function togglePush(){
       userVisibleOnly:true,
       applicationServerKey:urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
     });
-    await fetch("/api/subscribe",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(sub)});
+    const r = await fetch("/api/subscribe",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(sub)});
+    if(!r.ok){ await sub.unsubscribe(); throw new Error("abonnement refusé"); }
     localStorage.setItem("octogone_push_enabled","1");
+    toast("🔔 Notifications activées !");
   }catch(e){
     toast("Impossible d'activer les notifications pour le moment.");
   }
@@ -2902,6 +2915,7 @@ async function togglePush(){
 initNativePush();
 window.addEventListener("load", initNativePush, { once:true });
 updateBell();
+chargerPushConfig();
 /* ICS */
 function icsFor(e,whenTs,label){
   const dt=t=>new Date(t).toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,"");

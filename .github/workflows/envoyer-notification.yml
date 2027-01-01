@@ -1,0 +1,41 @@
+name: Envoyer une notification
+
+# Envoi manuel uniquement : rien ne part aux abonnés sans que Manu clique.
+on:
+  workflow_dispatch:
+    inputs:
+      titre:
+        description: "Titre (80 caractères maximum)"
+        required: true
+      message:
+        description: "Message (240 caractères maximum)"
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: notification
+
+jobs:
+  envoyer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Envoi par lots
+        env:
+          TITRE: ${{ inputs.titre }}
+          MESSAGE: ${{ inputs.message }}
+          SECRET: ${{ secrets.NOTIFY_SECRET }}
+        run: |
+          set -euo pipefail
+          suite=""; total=0; echecs=0
+          for lot in $(seq 1 500); do
+            corps=$(jq -n --arg t "$TITRE" --arg m "$MESSAGE" --arg s "$suite" '{title:$t, body:$m, url:"/", suite:$s}')
+            rep=$(curl -sS --fail-with-body -X POST https://octogone-tracker.pages.dev/api/send-notification \
+              -H "content-type: application/json" -H "x-notify-secret: $SECRET" -d "$corps")
+            total=$((total + $(jq '.envoyees' <<<"$rep")))
+            echecs=$((echecs + $(jq '.echecs' <<<"$rep")))
+            suite=$(jq -r '.suite // ""' <<<"$rep")
+            [ -z "$suite" ] && break
+          done
+          echo "Envoyées : $total · Échecs : $echecs" | tee -a "$GITHUB_STEP_SUMMARY"

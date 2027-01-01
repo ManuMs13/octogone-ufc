@@ -27,3 +27,9 @@ fastlane/test_output/
 *.cer
 GUIDE-PUBLICATION-IOS.md
 listing-app-store.md
+
+# Sortie Cloudflare Pages (tools/construire-cloudflare.mjs)
+dist/
+.wrangler/
+.dev.vars
+local/

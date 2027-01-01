@@ -39,10 +39,6 @@ for (const f of ["privacy.html", "terms.html", "contact.html", ".well-known/asse
 let html = lire("index.html");
 if (!html.includes(ANCIENNE)) throw new Error("index.html : ancienne adresse introuvable");
 html = html.replaceAll(ANCIENNE, ADRESSE);
-/* Notifications pas encore portées sur Cloudflare : on masque la cloche plutôt
-   que de laisser croire à un abonnement. pushSupported() reste intact, les
-   alarmes locales s'en servent. */
-html = remplacer(html, "if(!pushSupported()){ bell.style.display", "if(true){ bell.style.display", "cloche");
 ecrire("index.html", html);
 
 /* Cloudflare redirige /index.html vers /. Un service worker n'a pas le droit de
