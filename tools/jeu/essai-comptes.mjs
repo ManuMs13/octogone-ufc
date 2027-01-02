@@ -1,0 +1,16 @@
+import { banc, ok, bilan, heure, avance } from "./banc.mjs";
+heure("2027-01-04T12:00:00Z"); const B = banc(), a = await B.joueur("Zoé-MMA");
+ok(/^[A-Z2-9]{4}(-[A-Z2-9]{4}){3}$/.test(a.code), "code"); const l = B.un("SELECT * FROM joueurs"); ok(!JSON.stringify(l).includes(a.code.replace(/-/g, "")) && l.g === 1000, "code jamais stocké en clair, 1000 gants");
+ok(!B.un("SELECT jeton FROM sessions").jeton.includes(a.c.slice(4)), "session hachée");
+const ck = (await B.appel("POST", "connexion", { pseudo: "zoe mma", code: a.code.toLowerCase().replace(/-/g, " ") })); ok(ck.s === 200, "reconnexion tolérante"); const sc = ck.h.get("set-cookie"); ok(/HttpOnly/.test(sc) && /Secure/.test(sc) && /SameSite=Lax/.test(sc), "cookie protégé");
+for (const p of ["ZOE_MMA", "z0é mma"]) ok([409, 400, 201].includes((await B.appel("POST", "inscription", { pseudo: p })).s), "réponse " + p); ok((await B.appel("POST", "inscription", { pseudo: "zoé.mma" })).s === 409, "pseudo déjà pris");
+for (const p of ["ab", "x".repeat(17), "<script>", "H1tler", "n4zi88", "Admin", "octogone", "d4na white", "a\u202Eb cd", "", null, 12, { a: 1 }]) ok((await B.appel("POST", "inscription", { pseudo: p })).s === 400, "pseudo refusé " + JSON.stringify(p));
+ok((await B.appel("POST", "connexion", { pseudo: "Zoé-MMA", code: "AAAA-AAAA-AAAA-AAAA" })).s === 401, "mauvais code");
+for (const r of ["moi", "album", "classement", "carte/C1"]) ok((await B.appel("GET", r)).s === 401, "sans connexion " + r);
+ok((await B.appel("POST", "pack", { pack: "pesee" }, a.c, { origin: "https://pirate.test" })).s === 403, "autre site"); ok((await B.appel("POST", "pack", { pack: "pesee" }, a.c, { "content-type": "text/plain" })).s === 415, "formulaire simple");
+ok((await B.appel("GET", "quiz/commencer", null, a.c)).s === 404 && (await B.appel("GET", "constructor", null, a.c)).s === 404, "route inconnue"); ok((await a.post("pack", { pack: "__proto__" })).s === 400, "pack piégé"); ok((await a.post("pack", { x: "y".repeat(3000) })).s === 413, "trop long");
+let d; for (let i = 0; i < 22; i++) d = await B.appel("POST", "connexion", { pseudo: "x", code: "y" }, null, { "cf-connecting-ip": "9.9.9.9" }); ok(d.s === 429, "essais limités"); avance(901e3); ok((await B.appel("POST", "connexion", { pseudo: "Zoé-MMA", code: a.code }, null, { "cf-connecting-ip": "9.9.9.9" })).s === 200, "limite levée"); ok(!JSON.stringify(B.db.prepare("SELECT * FROM essais").all()).includes("9.9.9.9"), "IP jamais stockée");
+for (let i = 0; i < 11; i++) d = await B.appel("POST", "inscription", { pseudo: "joueur " + i }, null, { "cf-connecting-ip": "8.8.8.8" }); ok(d.s === 429, "inscriptions limitées");
+await a.post("pack", { pack: "pesee" }); ok((await a.post("supprimer", { code: "faux" })).s === 403, "suppression protégée"); ok((await a.post("supprimer", { code: a.code })).s === 200 && !B.un("SELECT 1 FROM possessions") && !B.un("SELECT 1 FROM joueurs WHERE cle='zoemma'") && (await a.get("moi")).s === 401, "compte effacé partout");
+const b = await B.joueur("Bob"); await b.post("deconnexion"); ok((await b.get("moi")).s === 401, "déconnexion"); const c = await B.joueur("Carl"); B.db.exec("UPDATE joueurs SET bloque=1 WHERE pseudo='Carl'"); ok((await c.get("moi")).s === 403, "suspendu");
+B.env.JEU_OUVERT = "0"; ok((await b.get("moi")).s === 503, "jeux fermés"); bilan("Comptes et sécurité");

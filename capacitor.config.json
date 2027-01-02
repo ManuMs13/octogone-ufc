@@ -3,10 +3,10 @@
   "appName": "OCTOGONE",
   "webDir": "www",
   "server": {
-    "url": "https://octogone-ufc.netlify.app",
+    "url": "https://octogone-tracker.pages.dev",
     "cleartext": false,
     "allowNavigation": [
-      "octogone-ufc.netlify.app"
+      "octogone-tracker.pages.dev"
     ]
   },
   "ios": {

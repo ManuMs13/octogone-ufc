@@ -1,0 +1,37 @@
+name: Fiches des combattants
+
+# Chaque matin : relit Wikipédia par son API officielle, recoupe les palmarès et enregistre ce qui a changé.
+# Aucune clé, aucun coût. En cas de doute sur une fiche, celle de la veille est gardée et le journal le signale.
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fiches
+
+jobs:
+  fiches:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Lire et recouper
+        run: node tools/fiches.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Vérifier que l'appli se construit toujours
+        run: node tools/construire-cloudflare.mjs
+      - name: Enregistrer
+        run: |
+          git diff --quiet -- donnees/fiches.json && { echo "Rien de nouveau"; exit 0; }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add donnees/fiches.json
+          git commit -m "Fiches des combattants du $(date -u +%d/%m/%Y)"
+          git pull --rebase origin main
+          git push origin HEAD:main

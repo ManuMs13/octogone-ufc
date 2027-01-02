@@ -1,0 +1,25 @@
+import { banc, ok, bilan, heure } from "./banc.mjs"; import { gainDe, PARIS } from "../../functions/_lib/jeu-paris.js";
+heure("2027-01-16T10:00:00Z"); const B = banc(), g = (p) => B.un("SELECT g FROM joueurs WHERE pseudo=?", p).g, F = Date.parse("2027-01-16T22:00:00Z"), cote = { a: 150, b: 260, aK: 400, aS: 600, aD: 350, bK: 500, bS: 2500, bD: 700 }, c = (i, r) => ({ k: "A" + i + "|B" + i, a: "A" + i, b: "B" + i, cote, ...(r ? { r } : {}) });
+const poser = (R = {}) => { B.env.PARIS = { galas: [{ id: "g1", ferme: F, combats: Array.from({ length: 9 }, (_, i) => c(i, R[i])) }] }; }; poser(); const mise = (i, x = {}) => ({ gala: "g1", combat: `A${i}|B${i}`, choix: "a", mise: 100, cote: cote[(x.choix || "a") + (x.issue || "")], ...x });
+const a = await B.joueur("Parieur"); ok((await a.get("paris")).j.paris.length === 0, "aucun pari au départ"); ok((await B.appel("GET", "paris")).s === 401, "compte obligatoire");
+// Dix demandes au même instant sur le même combat : un seul pari, un seul débit
+const r = await Promise.all(Array.from({ length: 10 }, () => a.post("paris/placer", mise(0)))); ok(r.filter((x) => x.s === 200).length === 1 && r.filter((x) => x.s === 409).length === 9, "un seul pari sur dix"); ok(g("Parieur") === 900, "un seul débit");
+// Triches refusées
+for (const [o, n] of [[mise(1, { mise: 9 }), "mise trop petite"], [mise(1, { mise: 201 }), "mise trop grande"], [mise(1, { mise: -50 }), "mise négative"], [mise(1, { mise: 10.5 }), "mise à virgule"], [mise(1, { mise: "100" }), "mise en texte"], [mise(1, { choix: "c" }), "choix inconnu"], [mise(1, { issue: "Z" }), "issue inconnue"]]) ok((await a.post("paris/placer", o)).s === 400, n);
+ok((await a.post("paris/placer", mise(1, { cote: 9999 }))).s === 409, "cote inventée refusée"); ok((await a.post("paris/placer", mise(1, { combat: "X|Y" }))).s === 404, "combat inconnu"); ok(g("Parieur") === 900, "aucun débit après refus");
+// Limite par gala, puis retrait
+for (let i = 1; i < 6; i++) ok((await a.post("paris/placer", mise(i, { issue: i === 3 ? "K" : i === 4 ? "S" : "", mise: 50 }))).s === 200, "pari " + i); ok((await a.post("paris/placer", mise(6))).s === 409, "six paris par gala"); ok(g("Parieur") === 650, "débits exacts");
+let L = (await a.get("paris")).j.paris, p5 = L.find((x) => x.combat === "A5|B5"); const v = await Promise.all([1, 2, 3].map(() => a.post("paris/retirer", { id: p5.id }))); ok(v.filter((x) => x.s === 200).length >= 1 && g("Parieur") === 700, "retrait remboursé une seule fois"); ok((await a.post("paris/placer", mise(5, { mise: 50 }))).s === 200, "on peut reparier après un retrait");
+const b = await B.joueur("Voisin"); ok((await b.post("paris/retirer", { id: L[0].id })).s === 404, "impossible de toucher au pari d'un autre");
+// Pas assez de gants
+B.db.prepare("UPDATE joueurs SET g=40 WHERE pseudo='Voisin'").run(); ok((await b.post("paris/placer", mise(0))).s === 409 && g("Voisin") === 40, "solde insuffisant");
+// Fermeture au début du gala
+heure("2027-01-16T22:00:01Z"); ok((await b.post("paris/placer", mise(1, { mise: 20 }))).s === 409, "fermé au début du gala"); ok((await a.post("paris/retirer", { id: L.find((x) => x.combat === "A0|B0").id })).s === 409, "plus de retrait une fois commencé"); ok((await a.get("paris")).j.paris.every((x) => x.etat === "ouvert"), "rien n'est jugé sans résultat");
+// Résultats : 0 gagné, 1 perdu, 2 sans vainqueur, 3 gagné par KO, 4 bon vainqueur mais méthode inconnue, 5 gagné
+heure("2027-01-18T10:00:00Z"); const av = g("Parieur"); poser({ 0: { w: "a", m: "D" }, 1: { w: "b", m: "K" }, 2: { w: "x" }, 3: { w: "a", m: "K" }, 4: { w: "a", m: "" }, 5: { w: "a", m: "S" } }); await Promise.all(Array.from({ length: 8 }, () => a.get("paris"))); const du = gainDe(100, 150) + 0 + 50 + gainDe(50, 400) + gainDe(50, 150);
+ok(g("Parieur") === av + du, "gains exacts, payés une seule fois malgré huit demandes"); L = (await a.get("paris")).j; const et = (i) => L.paris.find((x) => x.combat === `A${i}|B${i}`).etat; ok(et(0) === "gagne" && et(1) === "perdu" && et(2) === "rendu" && et(3) === "gagne" && et(4) === "ouvert" && et(5) === "gagne", "états justes"); ok(L.bilan.juges === 4 && L.bilan.ok === 3, "bilan juste");
+// Méthode jamais connue : mise rendue après douze jours
+heure("2027-01-30T10:00:00Z"); const w = g("Parieur"); B.db.prepare("UPDATE sessions SET fin=fin+99999999999").run(); L = (await a.get("paris")).j; ok(et(4) === "rendu" && g("Parieur") === w + 50, "mise rendue quand la méthode reste inconnue");
+ok(gainDe(200, 2500) === PARIS.gainMax, "gain plafonné"); heure("2027-02-15T10:00:00Z"); B.env.PARIS = { galas: [{ id: "g2", ferme: Date.parse("2027-02-16T00:00:00Z"), combats: [c(0)] }] }; ok((await b.post("paris/placer", { ...mise(0), gala: "g2", mise: 30 })).s === 200, "nouveau gala"); B.env.PARIS.galas[0].combats = []; heure("2027-02-16T09:00:00Z"); await b.get("paris"); ok(g("Voisin") === 40, "combat annulé : mise rendue");
+// Suppression du compte : les paris partent avec
+ok((await a.post("supprimer", { code: a.code })).s === 200 && B.un("SELECT COUNT(*) n FROM paris").n === 1, "paris effacés avec le compte"); bilan("Paris");

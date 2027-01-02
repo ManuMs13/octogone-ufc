@@ -33,3 +33,6 @@ dist/
 .wrangler/
 .dev.vars
 local/
+
+# Sources de la nouvelle appli : tout est publié
+!appli/**

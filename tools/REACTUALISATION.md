@@ -69,7 +69,7 @@ Conventions horaires en vigueur (`est:true` tant que l'UFC n'a pas confirmé) :
 
 | Type | Prélims (UTC) | Carte principale (UTC) |
 |---|---|---|
-| PPV numéroté | 00:00 le dimanche | 02:00 le dimanche |
+| Numéroté, continent américain (depuis l'UFC 336) | 22:00 le samedi | 00:00 le dimanche |
 | Fight Night à l'Apex | 22:00 le samedi | 01:00 le dimanche |
 
 Ces valeurs correspondent à l'heure d'été américaine. **Après le passage à
@@ -155,3 +155,21 @@ doute, laisse le fil tel quel : c'est sans conséquence.
 Résume en quelques lignes : galas dont les résultats ont été saisis, combats
 jugés, événements ajoutés, divisions mises à jour, actus écrites — et surtout
 **ce que tu n'as pas pu vérifier**. Si tu n'as rien poussé, dis pourquoi.
+
+## Nouvelle appli (dossier appli/)
+
+- On continue de modifier les données dans `index.html` (EVENTS, RANKINGS, NEWS, VIDEOS, RESULTS...). `tools/donnees-appli.mjs` les transforme pour la nouvelle appli à la construction.
+- Garder exactement le même format : si une constante change de forme, la construction échoue et la version précédente reste en ligne.
+- Le cache de la nouvelle appli change de version tout seul. Continuer quand même à monter le numéro de `sw.js`, encore contrôlé par GitHub.
+- L'écran est dans `appli/`, plus dans `index.html` : y changer le style ne se voit pas en ligne.
+
+- Horaires 2027 : depuis l'UFC 336 (30 janvier 2027), la carte principale des galas numérotés commence à 2 h à Paris, une heure plus tôt qu'avant.
+- `donnees/fiches.json` est tenu par le robot quotidien (`.github/workflows/fiches.yml`). Ne jamais le modifier à la main ni y recopier ufc.com, dont les conditions interdisent la lecture automatique.
+- Un nom mal trouvé sur Wikipédia se corrige dans `donnees/alias.json` : `{"Nom dans l'appli": "Titre exact de la page"}`.
+
+## Pronostic IA et paris en gants
+
+- Rien à écrire à la main : le pronostic et les cotes se recalculent à chaque construction. Saisir les résultats d'un gala suffit à régler les paris.
+- Saisir les résultats **le lendemain du gala** : des joueurs attendent leurs gants. Un vainqueur faux paie de faux gains, qu'on ne peut pas reprendre. Vérifier sur deux sources.
+- Un combat annulé ou modifié doit être marqué comme non jugé, jamais supprimé de la carte.
+- Ne jamais présenter ce pronostic comme un conseil pour parier de l'argent.
