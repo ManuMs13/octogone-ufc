@@ -8,9 +8,9 @@ export const ROUE = [0, 50, 0, 100, 0, 50, 0, 200];
 export const TEMPS = [30, 25, 20];
 export const ORDRE = ["C", "R", "E", "L", "S"];
 export const PACKS = {
-  pesee: { n: "Pack Pesée", prix: 1000, d: [{ C: .85, R: .145, E: .005 }, { C: .8, R: .19, E: .01 }, { R: .9, E: .095, L: .005 }] },
-  main: { n: "Pack Main Event", prix: 3500, d: [{ C: .6, R: .4 }, { R: .9, E: .1 }, { R: .7, E: .3 }, { E: .955, L: .04, S: .005 }] },
-  legende: { n: "Pack Légende", prix: 12000, d: [{ R: 1 }, { E: 1 }, { E: .9, L: .1 }, { L: .9, S: .1 }] },
+  pesee: { n: "Pack Pesée", prix: 750, d: [{ C: .85, R: .145, E: .005 }, { C: .8, R: .19, E: .01 }, { R: .9, E: .095, L: .005 }] },
+  main: { n: "Pack Main Event", prix: 2600, d: [{ C: .6, R: .4 }, { R: .9, E: .1 }, { R: .7, E: .3 }, { E: .955, L: .04, S: .005 }] },
+  legende: { n: "Pack Légende", prix: 9000, d: [{ R: 1 }, { E: 1 }, { E: .9, L: .1 }, { L: .9, S: .1 }] },
 };
 export const niveau = (i) => (i < 5 ? 1 : i < 10 ? 2 : 3);
 export const garanti = (n) => (n >= 15 ? 1000000 : n >= 10 ? 24000 : n >= 5 ? 1000 : 0);
