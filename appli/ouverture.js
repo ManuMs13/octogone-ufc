@@ -30,9 +30,9 @@ function toile(parent) {
     requestAnimationFrame(f);
   })(0);
   const mets = (o) => L.push({ vx: 0, vy: 0, g: 0, f: .97, w: al(0, 6), s: al(-.25, .25), r: 3, c: "#fff", v: 60, e: 22, o: 1, q: "", ...o, v0: o.v || 60 });
-  return { mets, gerbe(n, px, py, cs, o = {}) { for (let i = 0; i < n; i++) { const a = al(o.a0 ?? 0, o.a1 ?? TAU), v = al(o.v0 ?? 3, o.v1 ?? 14); mets({ x: px, y: py, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: o.g ?? .16, r: al(1.6, 4.6) * (o.t || 1), c: cs[i % cs.length], v: al(50, 120), q: o.q || "" }); } }, fin() { mort = true; c.remove(); } };
+  return { mets, gerbe(n, px, py, cs, o = {}) { for (let i = 0; i < n; i++) { const a = al(o.a0 ?? 0, o.a1 ?? TAU), v = al(o.v0 ?? 3, o.v1 ?? 14); mets({ x: px, y: py, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: o.g ?? .16, r: al(.8, 2.1) * (o.t || 1), c: cs[i % cs.length], v: al(70, 150), q: o.q || "" }); } }, fin() { mort = true; c.remove(); } };
 }
-const COUL = { E: ["#ff5f9a", "#ffc2dc", "#b04cff"], L: ["#fff3cf", "#f0b34a", "#d98b1f"], S: ["#ff6fb5", "#ffd36e", "#8dffb0", "#6fe3ff", "#8f8bff", "#fff"], G: ["#fffaf0", "#f7d582", "#d99a35", "#fff"] };
+const COUL = { E: ["#e6b39c", "#c98a72", "#f4d9cc"], L: ["#f6e3b4", "#d9ab5c", "#b98336"], S: ["#f3ecee", "#dfc9da", "#c4dcdc", "#cfcbe8", "#fff"], G: ["#f8f0dd", "#e6c27a", "#c99543"] };
 
 /* ---------- Mise en scène ---------- */
 let saute = null;
@@ -43,11 +43,11 @@ export async function ouvrirPack(k, bouton, cartes) {
   const B = bouton.getBoundingClientRect(), img = bouton.querySelector("img").src, S = el("sc sc-" + k, '<div class="voile"></div>', document.body), T = toile(S), cx = B.left + B.width / 2, cy = B.top + B.height / 2;
   const P = el("pq", "", S); P.style.cssText = `left:${B.left}px;top:${B.top}px;width:${B.width}px;height:${B.height}px`;
   let coupe = false; const stop = new Promise((ok) => { const t0 = performance.now(); saute = () => { if (performance.now() - t0 < 700) return; coupe = true; ok(); }; /* un double appui ne saute rien */ }), att = (ms) => coupe ? 0 : Promise.race([new Promise((r) => setTimeout(r, ms)), stop]);
-  const an = (e, f, o) => e.animate(f, { fill: "forwards", easing: "cubic-bezier(.2,.8,.2,1)", ...o }), tremble = (n, d) => an(S, Array.from({ length: 9 }, (_, i) => ({ transform: i === 8 ? "none" : `translate(${al(-n, n)}px,${al(-n, n)}px)` })), { duration: d, easing: "linear" });
+  const an = (e, f, o) => e.animate(f, { fill: "forwards", easing: "cubic-bezier(.2,.8,.2,1)", ...o }), tremble = (n, d) => (n *= .45) && an(S, Array.from({ length: 9 }, (_, i) => ({ transform: i === 8 ? "none" : `translate(${al(-n, n)}px,${al(-n, n)}px)` })), { duration: d, easing: "linear" });
   const eclair = (c, d = 500) => { const e = el("ecl", "", S); e.style.background = c; an(e, [{ opacity: 0 }, { opacity: 1, offset: .14 }, { opacity: 0 }], { duration: d }).onfinish = () => e.remove(); };
   /* L'éventail des dos sort du pack : on devine la rareté avant de retourner */
   const EV = el("ev", "", P), n = cartes.length; cartes.forEach((c, i) => { const e = el("evc" + (c.h ? " h" : ""), '<img src="' + dos(c) + '" alt="">', EV); e.style.opacity = 0; });
-  const eventail = (d, haut) => [...EV.children].forEach((e, i) => { const t = i - (n - 1) / 2; an(e, [{ opacity: 1, transform: "translateY(4%) scale(.8)" }, { opacity: 1, transform: `translate(${t * (n > 3 ? 27 : 32)}%,${-haut + Math.abs(t) * 6}%) rotate(${t * 8}deg) scale(${n > 3 ? .74 : .8})` }], { duration: d, delay: i * 70, easing: "cubic-bezier(.2,1.25,.35,1)" }); });
+  const eventail = (d, haut) => [...EV.children].forEach((e, i) => { const t = i - (n - 1) / 2; an(e, [{ opacity: 1, transform: "translateY(4%) scale(.8)" }, { opacity: 1, transform: `translate(${t * (n > 3 ? 27 : 32)}%,${-haut + Math.abs(t) * 6}%) rotate(${t * 8}deg) scale(${n > 3 ? .74 : .8})` }], { duration: d, delay: i * 70, easing: "cubic-bezier(.16,1,.3,1)" }); });
   const face = (clip, cl = "") => { const e = el("fc " + cl, '<img src="' + img + '" alt="">', P); e.style.clipPath = clip; return e; };
   const voile = (v, d) => an(S.querySelector(".voile"), [{}, { opacity: v }], { duration: d });
   bouton.style.visibility = "hidden"; const ai = document.querySelector("#ov .ou p"); if (ai) ai.style.opacity = 0; el("pas", "Touche encore pour passer", S);
@@ -62,10 +62,10 @@ export async function ouvrirPack(k, bouton, cartes) {
     clearInterval(foule); await att(130);
     /* Déchirure au centre, une moitié dans chaque coin */
     const z = Array.from({ length: 15 }, (_, i) => [50 + (i % 2 ? al(1, 4) : al(-4, -1)), i / 14 * 100]), g = face("polygon(0 0," + z.map((p) => p[0] + "% " + p[1] + "%").join() + ",0 100%)"), d = face("polygon(100% 0," + z.map((p) => p[0] + "% " + p[1] + "%").join() + ",100% 100%)"); F.remove();
-    souffle(.4, 3200, 700, .3); grave(90, 28, .6, .55); eclair("radial-gradient(circle at 50% 44%,#fff,#ffdada88 34%,transparent 70%)", 560); tremble(8, 320);
+    souffle(.4, 3200, 700, .3); grave(90, 28, .6, .55); eclair("radial-gradient(circle at 50% 44%,#fff6f0,#f3d3d366 30%,transparent 66%)", 700); tremble(8, 320);
     an(g, [{}, { transform: "translate(-86vw,10vh) rotate(-38deg)", opacity: .2 }], { duration: 900, easing: "cubic-bezier(.3,.05,.6,.7)" }); an(d, [{}, { transform: "translate(86vw,10vh) rotate(38deg)", opacity: .2 }], { duration: 900, easing: "cubic-bezier(.3,.05,.6,.7)" });
-    if (!coupe) { T.gerbe(70, cx, cy, ["#ff2f45", "#ff8a97", "#fff"], { a0: 2.1, a1: 4.6, v1: 17, q: "trait" }); T.gerbe(70, cx, cy, ["#3d7bff", "#a9c6ff", "#fff"], { a0: -1.4, a1: 1, v1: 17, q: "trait" }); T.gerbe(50, cx, cy, ["#ff2f45", "#3d7bff", "#fff"], { v1: 11 }); }
-    eventail(620, 4); await att(1150);
+    if (!coupe) { T.gerbe(34, cx, cy, ["#e06a74", "#f3d3d3"], { a0: 2.1, a1: 4.6, v1: 15, g: .06, q: "trait" }); T.gerbe(34, cx, cy, ["#7c9fe0", "#d6e0f5"], { a0: -1.4, a1: 1, v1: 15, g: .06, q: "trait" }); T.gerbe(50, cx, cy, ["#f6ece4", "#d9c8bd"], { v1: 8, g: .05 }); }
+    eventail(900, 4); await att(1350);
   } else if (k === "legende") {
     const F = face("none"), R = el("ray", "", S); R.style.left = cx + "px"; R.style.top = cy + "px"; voile(.97, 600);
     /* Fissures d'or : elles gagnent du terrain à chaque battement */
@@ -81,11 +81,11 @@ export async function ouvrirPack(k, bouton, cartes) {
     an(P, [{}, { transform: "scale(.9)" }], { duration: 260, easing: "ease-in" }); await att(300);
     /* Explosion en éclats */
     if (!coupe) for (const e of morceaux) { const a = Math.atan2(e.my, e.mx) + al(-.35, .35), v = al(7, 21); T.mets({ x: cx + e.mx * .9, y: cy + e.my * .9, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 3, g: .22, f: .972, w: 0, s: al(-.11, .11), r: .9, z: al(-.2, 1), t: 0, ts: al(-.16, .16), v: al(70, 110), e: 30, q: "morceau", i: e.c }); }
-    F.remove(); fis.remove(); an(P, [{}, { transform: "none" }], { duration: 120 }); grave(110, 24, 1.3, .8); souffle(.9, 1800, 160, .4); eclair("radial-gradient(circle at 50% 44%,#fffdf4,#ffe09a 40%,#ffb53d55 75%,transparent)", 900); tremble(13, 520);
+    F.remove(); fis.remove(); an(P, [{}, { transform: "none" }], { duration: 120 }); grave(110, 24, 1.3, .8); souffle(.9, 1800, 160, .4); eclair("radial-gradient(circle at 50% 44%,#fff8e8,#f0cf9099 34%,#c9954733 66%,transparent)", 1100); tremble(13, 520);
     for (const q of [0, 130]) { const o = el("onde", "", S); o.style.left = cx + "px"; o.style.top = cy + "px"; an(o, [{ opacity: .95, transform: "translate(-50%,-50%) scale(.1)" }, { opacity: 0, transform: "translate(-50%,-50%) scale(3.6)" }], { duration: 1000, delay: q }); }
     an(R, [{}, { opacity: 1, transform: "translate(-50%,-50%) scale(1.5)" }], { duration: 700 });
-    if (!coupe) { T.gerbe(150, cx, cy, COUL.L, { v1: 22, t: 1.25 }); T.gerbe(70, cx, cy, COUL.L, { v1: 26, q: "trait", g: .05 }); const pl = setInterval(() => { for (let i = 0; i < 3; i++) T.mets({ x: al(0, innerWidth), y: -12, vy: al(1.5, 4), vx: al(-.6, .6), g: .03, f: .995, r: al(1.6, 4.4), c: COUL.L[i], v: al(90, 190) }); }, 55); setTimeout(() => clearInterval(pl), 1900); }
-    eventail(900, 2); son.gagne(); await att(1850);
+    if (!coupe) { T.gerbe(130, cx, cy, COUL.L, { v1: 17, g: .07 }); T.gerbe(44, cx, cy, COUL.L, { v1: 23, q: "trait", g: .04 }); const pl = setInterval(() => { for (let i = 0; i < 3; i++) T.mets({ x: al(0, innerWidth), y: -12, vy: al(.7, 2), vx: al(-.4, .4), g: .012, f: .995, r: al(.8, 2.1), c: COUL.L[i], v: al(120, 230) }); }, 55); setTimeout(() => clearInterval(pl), 1900); }
+    eventail(1150, 2); son.gagne(); await att(1850);
   } else {
     /* Pesée : le poids s'affiche, se bloque, puis la bande s'arrache */
     const bas = face("inset(9.5% 0 0 0)"), ht = face("inset(0 0 90.5% 0)", "bd"), cible = [115, 125, 135, 145, 155, 170, 185, 205, 265][al(0, 9) | 0], pes = el("pes", "<b>0,0</b><span>livres</span>", S), b = pes.firstChild; voile(.5, 300); pes.style.top = Math.min(innerHeight - 110, B.bottom + 14) + "px";
@@ -96,7 +96,7 @@ export async function ouvrirPack(k, bouton, cartes) {
     for (let i = 0; i < 8 && !coupe; i++) { T.gerbe(4, B.left + B.width * i / 7, y, ["#fff", "#e9dfcc", "#c9c2b4"], { a0: -2.6, a1: -.5, v1: 7, q: "trait" }); await att(38); }
     la.remove(); an(ht, [{}, { transform: "translate(52%,-420%) rotate(46deg)", opacity: 0 }], { duration: 620, easing: "cubic-bezier(.3,0,.7,.6)" });
     if (!coupe) for (let i = 0; i < 16; i++) T.mets({ x: al(B.left, B.right), y, vx: al(-1.4, 1.4), vy: al(-3.4, -.6), r: al(22, 58), c: "#fff6e62b", v: al(36, 70), e: 40, q: "poudre" });
-    eventail(560, 42); await att(620); an(bas, [{}, { transform: "translateY(90vh) rotate(5deg)" }], { duration: 620, easing: "cubic-bezier(.6,0,.9,.5)" }); an(pes, [{}, { opacity: 0 }], { duration: 250 }); await att(380);
+    eventail(800, 42); await att(780); an(bas, [{}, { transform: "translateY(90vh) rotate(5deg)" }], { duration: 620, easing: "cubic-bezier(.6,0,.9,.5)" }); an(pes, [{}, { opacity: 0 }], { duration: 250 }); await att(380);
   }
   saute = null; an(S, [{}, { opacity: 0 }], { duration: coupe ? 200 : 420, easing: "ease-in" }); setTimeout(() => { T.fin(); S.remove(); }, 1000);
 }
@@ -112,13 +112,13 @@ function casser(img, w, h) {
 }
 
 /* Avant de retourner une belle carte, elle se charge ; après, la pluie prend sa couleur. */
-const DUREE = { C: 0, R: 0, E: 380, L: 850, S: 1150, G: 1700 };
+const DUREE = { C: 0, R: 0, E: 450, L: 950, S: 1250, G: 1800 };
 export async function charge(b, r) {
   if (calme || !DUREE[r]) return; const G = b.closest(".tr"); b.classList.add("cha"); G.classList.add("foc"); b.style.setProperty("--dc", DUREE[r] + "ms");
   const n = { E: 1, L: 2, S: 3, G: 4 }[r]; for (let i = 0; i < n; i++) { grave(60 + i * 12, 34, .3, .3 + i * .1); await new Promise((ok) => setTimeout(ok, DUREE[r] / n)); }
 }
 export function pluie(b, r) {
   const G = b.closest(".tr"); setTimeout(() => G && G.classList.remove("foc"), 350); b.classList.remove("cha"); if (calme || !COUL[r]) return;
-  const o = b.getBoundingClientRect(), S = el("sc", "", document.body), T = toile(S), x = o.left + o.width / 2, y = o.top + o.height / 2, n = { E: 34, L: 90, S: 130, G: 190 }[r]; T.gerbe(n, x, y, COUL[r], { v1: r === "E" ? 9 : 17, t: r === "G" ? 1.35 : 1 }); if (r !== "E") T.gerbe(n / 2 | 0, x, y, COUL[r], { v1: 21, q: "trait", g: .05 });
+  const o = b.getBoundingClientRect(), S = el("sc", "", document.body), T = toile(S), x = o.left + o.width / 2, y = o.top + o.height / 2, n = { E: 26, L: 60, S: 80, G: 120 }[r]; T.gerbe(n, x, y, COUL[r], { v1: r === "E" ? 6 : 11, g: .05 }); if (r !== "E") T.gerbe(n / 4 | 0, x, y, COUL[r], { v1: 15, q: "trait", g: .03 });
   setTimeout(() => { T.fin(); S.remove(); }, 2600);
 }
