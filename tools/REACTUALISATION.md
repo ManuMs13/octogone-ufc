@@ -1,11 +1,22 @@
 # Réactualiser le contenu d'OCTOGONE
 
 Mode d'emploi de la mise à jour automatique du contenu. La routine planifiée
-(lundi et jeudi) lit ce fichier et l'applique. Manu peut le modifier : c'est lui
+lit ce fichier et l'applique. Manu peut le modifier : c'est lui
 qui pilote le comportement de l'agent, pas le prompt de la routine.
 
-OCTOGONE · Tracker suit l'UFC en français. C'est un site statique que Netlify
-déploie tout seul à chaque push sur `main`.
+OCTOGONE suit l'UFC en français. Cloudflare Pages construit et met en ligne le
+site tout seul à chaque push sur `main` (https://octogone-tracker.pages.dev).
+
+## Chaque passage, dans cet ordre
+
+1. **Résultats** de tout gala terminé, vérifiés sur deux sources (pronos et paris en dépendent).
+2. **Combats annulés ou remplacés** sur les galas à venir.
+3. **Actus** importantes depuis le dernier passage. Rien de neuf : ne rien écrire.
+4. **Classements**, s'ils ont changé.
+5. **Calendrier** sur deux mois.
+6. Vérificateur, construction, puis push. Si rien n'a changé, ne rien pousser.
+
+Un passage sans nouveauté est un passage réussi : ne jamais remplir pour remplir.
 
 **Tu travailles sans relecture. La qualité tient à ce que tu vérifies, pas à ce
 que tu supposes.** Mieux vaut laisser une donnée absente qu'en inventer une.
@@ -35,8 +46,8 @@ et ne rapporte **aucun point**. C'est le cœur de l'app ; ne saute jamais cette
 étape.
 
 Pour chaque gala déjà disputé sans entrée dans `RESULTS` : va chercher la carte
-complète, prélims comprises. Sources fiables, dans cet ordre — la page Wikipédia
-de l'événement, puis `ufc.com`, puis Sherdog. Recoupe si un résultat te surprend.
+complète, prélims comprises. Sources : la page Wikipédia de l'événement, recoupée
+avec un média sportif reconnu. En cas de désaccord, ne saisis rien et signale-le.
 
 **La clé doit reprendre EXACTEMENT les deux noms du tableau `EVENTS`, dans le
 même ordre, accents compris.** Une clé qui ne correspond à rien ne déclenche
@@ -67,26 +78,25 @@ qui se sont remplies, corrige les combats annulés ou remplacés.
 
 Conventions horaires en vigueur (`est:true` tant que l'UFC n'a pas confirmé) :
 
-| Type | Prélims (UTC) | Carte principale (UTC) |
+| Type | Prélims (Paris) | Carte principale (Paris) |
 |---|---|---|
-| Numéroté, continent américain (depuis l'UFC 336) | 22:00 le samedi | 00:00 le dimanche |
-| Fight Night à l'Apex | 22:00 le samedi | 01:00 le dimanche |
+| Numéroté, continent américain (depuis l'UFC 336) | minuit, nuit de samedi à dimanche | 2 h |
+| Autre gala | l'horaire annoncé | l'horaire annoncé |
 
-Ces valeurs correspondent à l'heure d'été américaine. **Après le passage à
-l'heure d'hiver aux États-Unis (début novembre), ajoute une heure aux deux.**
+Ces heures sont données à Paris ; `mainUTC` et `prelimsUTC` restent en UTC. Paris
+a une heure d'avance sur l'UTC en hiver, deux en été. Pendant les quelques semaines
+de mars et d'automne où l'Europe et les États-Unis ne changent pas d'heure en même
+temps, vérifie l'horaire annoncé au lieu de le déduire.
 Le champ `date` porte la date **américaine** du gala (le samedi), pas la date UTC.
 
 Passe `est:false` une fois le gala disputé.
 
 ### 4. Les classements
 
-⚠️ **N'utilise pas `api.octagon-api.com/rankings`** : cette API renvoie un
-instantané périmé. L'app s'en sert uniquement pour les fiches et photos de
-combattants, jamais pour les rangs.
-
-Prends les rangs sur `ufc.com/rankings`, et recoupe avec l'actualité récente :
-la page officielle met parfois plusieurs jours à refléter un changement de
-ceinture. Si un champion abandonne son titre, mets `c:null` et explique-le dans
+Prends les rangs sur la page Wikipédia des classements UFC et recoupe avec l'actualité
+récente. Ne lis pas `ufc.com` automatiquement : ses conditions l'interdisent.
+**Un titre par intérim ne rend pas la ceinture vacante** : le champion reste champion.
+Si un champion abandonne son titre, mets `c:null` et explique-le dans
 une actu — n'invente pas un champion.
 
 ### 5. Les actus
@@ -118,9 +128,10 @@ doute, laisse le fil tel quel : c'est sans conséquence.
    Sans ça, les utilisateurs gardent l'ancienne version en mémoire et ne voient
    jamais ta mise à jour.
 
-2. **Lance le vérificateur** :
+2. **Lance le vérificateur, puis la construction** :
    ```bash
    node tools/verifier-donnees.mjs
+   node tools/construire-cloudflare.mjs
    ```
    Il attrape les erreurs qui ne se voient pas : clé de `RESULTS` sans combat
    correspondant, vainqueur absent du combat, calendrier dans le désordre,
@@ -133,7 +144,7 @@ doute, laisse le fil tel quel : c'est sans conséquence.
 
 4. Commit en français, qui dit ce qui a changé et pourquoi, terminé par :
    ```
-   Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
+   Co-Authored-By: Claude <noreply@anthropic.com>
    ```
 
 ---
