@@ -52,7 +52,7 @@ const ROUTES = {
 const OUVERTES = {
   "POST inscription": async ({ env, request, o }) => {
     const { pseudo, cle } = pseudoValide(o.pseudo);
-    await limiter(env, request, "inscription", 10, 86400);
+    await limiter(env, request, "inscription", 60, 86400); // en 4G, beaucoup de téléphones partagent la même adresse
     const id = identifiant(), code = nouveauCode();
     try {
       await env.JEU_DB.prepare("INSERT INTO joueurs(id,pseudo,cle,code,g,cree) VALUES(?,?,?,?,?,?)")

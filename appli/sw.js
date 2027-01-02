@@ -3,7 +3,13 @@
    Images et police : cache d'abord. Vidéos et API : jamais interceptées. */
 const CACHE = "octogone-VERSION", COQUE = [];
 self.addEventListener("install", (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(COQUE)).then(() => self.skipWaiting())));
-self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x !== CACHE).map((x) => caches.delete(x)))).then(() => self.clients.claim())));
+/* Les pages encore ouvertes sur l'ancienne appli (caches octogone-v...) se rechargent seules sur la nouvelle.
+   On n'attend pas ce rechargement : il ne peut commencer qu'une fois l'activation finie. */
+self.addEventListener("activate", (e) => e.waitUntil((async () => {
+  const k = await caches.keys(), ancienne = k.some((x) => /^octogone-v\d/.test(x));
+  await Promise.all(k.filter((x) => x !== CACHE).map((x) => caches.delete(x))); await self.clients.claim();
+  if (ancienne) for (const c of await self.clients.matchAll({ type: "window" })) if (!new URL(c.url).pathname.startsWith("/jeux")) c.navigate(c.url).catch(() => 0);
+})()));
 const ranger = (r, rep) => { if (rep.ok && rep.status === 200 && !rep.redirected) { const c = rep.clone(); caches.open(CACHE).then((k) => k.put(r, c)); } return rep; };
 self.addEventListener("fetch", (e) => {
   const r = e.request, u = new URL(r.url); if (r.method !== "GET" || u.origin !== location.origin || u.pathname.startsWith("/api/") || u.pathname.endsWith(".mp4")) return;

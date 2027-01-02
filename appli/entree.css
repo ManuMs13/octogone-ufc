@@ -1,0 +1,13 @@
+html.en{overflow:hidden}html.en body>:not(#en){visibility:hidden}
+#en{position:fixed;inset:0;z-index:90;overflow:hidden;background:#160105;cursor:pointer;user-select:none;-webkit-user-select:none}
+#en .sc3{position:absolute;inset:0;transform:scale(1.045);transition:transform .5s cubic-bezier(.2,.7,.2,1);animation:enI 1.1s cubic-bezier(.2,.7,.2,1)}@keyframes enI{from{opacity:0;transform:scale(1.14)}}
+#en img,#en video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#en video{opacity:0}#en.joue video{opacity:1}
+#en.va .sc3{transform:none;transition-duration:.25s}
+#en::after{content:"";position:absolute;inset:auto 0 0;height:46%;background:linear-gradient(transparent,#120003e0 78%);transition:opacity .35s;pointer-events:none}
+#en .tx{position:absolute;z-index:2;inset:auto 0 0;padding:0 24px calc(34px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:20px;text-align:center;transition:opacity .3s,transform .4s;animation:enT .8s .35s both}@keyframes enT{from{opacity:0;transform:translateY(18px)}}
+#en h1{font-size:clamp(30px,8.4vw,44px);font-weight:780}#en .bt{min-width:min(320px,80vw);height:58px;font-size:19px;justify-content:center;box-shadow:0 12px 40px #0009}
+#en.va .tx{opacity:0;transform:translateY(14px);animation:none}#en.va::after{opacity:0}
+#en .lu{position:absolute;inset:-20%;background:linear-gradient(105deg,transparent 44%,#fff3e01f 49%,#fff3e038 50%,#fff3e01f 51%,transparent 56%) 130% 0/250% 100% no-repeat;mix-blend-mode:screen;animation:enL 6s 1.4s ease-in-out infinite}@keyframes enL{0%{background-position:130% 0}45%,100%{background-position:-50% 0}}#en.va .lu{display:none}
+#en.fin{opacity:0;transform:scale(1.12);transition:opacity .6s,transform .7s cubic-bezier(.3,0,.3,1);pointer-events:none}html.arrive main{animation:enA .8s cubic-bezier(.2,.7,.2,1)}@keyframes enA{from{transform:scale(.95);opacity:.3}}
+@media(orientation:landscape){#en .tx{flex-direction:row;justify-content:space-between;align-items:center;padding:0 clamp(24px,5vw,80px) 40px;text-align:left}#en h1{font-size:clamp(24px,3vw,46px)}#en .bt{min-width:210px}#en::after{height:34%}}
+@media(prefers-reduced-motion:reduce){#en *,#en{animation:none!important}}

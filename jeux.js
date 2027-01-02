@@ -1,4 +1,4 @@
-import { son } from "/appli/sons.js"; import { pronostic, PARC } from "/appli/pronostic.js";
+import { son } from "/appli/sons.js"; import { pronostic, PARC } from "/appli/pronostic.js"; import { dos, prepare, ouvrirPack, passer, charge, pluie } from "/appli/ouverture.js";
 /* Page des jeux. Elle n'affiche que ce que le serveur lui donne : aucune réponse,
    aucun tirage et aucune carte secrète ne se trouvent ici. */
 const RN = { C: "Commune", R: "Rare", E: "Épique", L: "Légendaire", S: "Signature", G: "GOAT, hors packs" }, RO = ["G", "S", "L", "E", "R", "C"];
@@ -93,15 +93,17 @@ function profil() {
   $("#fs").onsubmit = (e) => { e.preventDefault(); const c = e.target.c.value; faire(async () => { await api("supprimer", { code: c }); moi = null; accueil(); note("Ton profil est supprimé."); }); };
 }
 function revele(L, titre) {
-  ov("<h1>" + titre + '</h1><div class="tr">' + L.map((l, i) => '<button style="--i:' + i + '" class="t ' + (l.h ? "h " : "") + (l.r === "S" ? "G" : l.r) + '" data-i="' + i + '" aria-label="Retourner la carte ' + (i + 1) + '"><span><span class="d"><img src="/appli/m/dos.webp" alt=""></span></span></button>').join("") + '</div><p id="dit" aria-live="polite">Touche les cartes pour les retourner.</p><br><button class="cta" id="range" style="visibility:hidden">Ranger dans l\'album</button>');
+  ov("<h1>" + titre + '</h1><div class="tr">' + L.map((l, i) => '<button style="--i:' + i + '" class="t ' + (l.h ? "h " : "") + (l.r === "S" ? "G" : l.r) + " d" + l.r + '" data-i="' + i + '" aria-label="Retourner la carte ' + (i + 1) + '"><span><span class="d"><img src="' + dos(l) + '" alt=""></span></span></button>').join("") + '</div><p id="dit" aria-live="polite">Touche les cartes pour les retourner.</p><br><button class="cta" id="range" style="visibility:hidden">Ranger dans l\'album</button>');
   let n = 0;
-  $$(".t").forEach((b) => { b.onclick = async () => { if (b.dataset.v) return; b.dataset.v = 1; const l = L[b.dataset.i]; b.firstChild.insertAdjacentHTML("beforeend", vis(l)); const im = b.querySelector(".v img"); await Promise.race([im.decode().catch(() => 0), att(2500)]); if (!b.isConnected) return; b.classList.add("r"); son.carte(); if ("LSG".includes(l.r)) { son.gagne(); setTimeout(or, 350); } b.setAttribute("aria-label", l.n); $("#dit").textContent = l.n + ", " + l.d + ". " + RN[l.r].split(",")[0] + "."; if (++n === L.length) $("#range").style.visibility = "visible"; }; });
+  $$(".t").forEach((b) => { b.onclick = async () => { if (b.dataset.v) return; b.dataset.v = 1; const l = L[b.dataset.i]; b.firstChild.insertAdjacentHTML("beforeend", vis(l)); const im = b.querySelector(".v img"); await Promise.all([Promise.race([im.decode().catch(() => 0), att(2500)]), charge(b, l.r)]); if (!b.isConnected) return; b.classList.add("r"); son.carte(); if ("LSG".includes(l.r)) son.gagne(); setTimeout(() => b.isConnected && pluie(b, l.r), 300); b.setAttribute("aria-label", l.n); $("#dit").textContent = l.n + ", " + l.d + ". " + RN[l.r].split(",")[0] + "."; if (++n === L.length) $("#range").style.visibility = "visible"; }; });
   $("#range").onclick = () => faire(async () => { await rafraichir(); onglet = "album"; tout = false; fam = ""; await dessine(); ferme(); scrollTo(0, 0); });
 }
 /* Les cartes sont déjà tirées et rangées par le serveur : fermer la page pendant l'ouverture ne fait rien perdre. */
 const ouvre = (k) => faire(async () => {
-  const r = await api("pack", { pack: k }); moi.g = r.g; entete();
-  ov('<button class="op" id="dech" aria-label="Ouvrir le pack"><img class="ba1" src="/appli/m/face_' + k + '.webp" alt=""><img class="ha1" src="/appli/m/face_' + k + '.webp" alt=""></button><h1>' + r.pack.replace("Pack ", "") + "</h1><p>Touche le pack pour l'ouvrir.</p>"); $("#dech").onclick = async (e) => { const b = e.currentTarget; if (b.classList.contains("dc")) return; b.classList.add("dc"); son.stop(); await att(1250); if (b.isConnected) revele(r.cartes, r.pack); };
+  const r = await api("pack", { pack: k }); prepare(r.cartes); moi.g = r.g; entete();
+  ov('<button class="op" id="dech" aria-label="Ouvrir le pack"><img class="ba1" src="/appli/m/face_' + k + '.webp" alt=""><img class="ha1" src="/appli/m/face_' + k + '.webp" alt=""></button><h1>' + r.pack.replace("Pack ", "") + "</h1><p>Touche le pack ou glisse dessus pour le déchirer.</p>"); const va = async () => { const b = $("#dech"); if (!b) return; if (b.dataset.o1) return passer(); b.dataset.o1 = 1; $("#ov .ou h1").style.opacity = 0; await ouvrirPack(k, b, r.cartes); if (b.isConnected) revele(r.cartes, r.pack); };
+  /* Toucher, cliquer, ou déchirer d'un glissement : les trois ouvrent */
+  const D = $("#dech"); D.onclick = va; D.onpointerdown = (e) => { const bouge = (v) => { if (Math.hypot(v.clientX - e.clientX, v.clientY - e.clientY) > 24) { fin(); va(); } }, fin = () => { removeEventListener("pointermove", bouge); removeEventListener("pointerup", fin); removeEventListener("pointercancel", fin); }; addEventListener("pointermove", bouge); addEventListener("pointerup", fin); addEventListener("pointercancel", fin); };
 });
 function zoom(id) {
   const c = AL && AL.cartes.find((x) => x.id === id); if (!c) return;

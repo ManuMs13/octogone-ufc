@@ -110,6 +110,7 @@ document.addEventListener("click", async (e) => {
 addEventListener("keydown", (e) => { const o = $("#ar").classList.contains("on"); if (e.key === "Escape" && o) retour(); if (e.key === "Tab" && o) { const L = $$("#ar a,#ar button:not(:disabled),#ar summary"), f = L[0], l = L[L.length - 1]; if (e.shiftKey && document.activeElement === f) { e.preventDefault(); l.focus(); } else if (!e.shiftKey && document.activeElement === l) { e.preventDefault(); f.focus(); } } });
 addEventListener("scroll", () => $("header").classList.toggle("fx", scrollY > 30), { passive: true }); addEventListener("hashchange", route); addEventListener("popstate", () => { prof = Math.max(0, prof); });
 route(); armer(D.G, dire);
+if (window.ENTREE) import("/appli/entree.js").then((m) => m.entree(...window.ENTREE)).catch(() => document.documentElement.classList.remove("en"));
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("/sw.js").catch(() => 0);
 
 /* YouTube renvoie une image grise de 120 px quand une miniature n'existe pas : on prend l'autre format, sinon on la masque. */
